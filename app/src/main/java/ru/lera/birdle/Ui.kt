@@ -1,5 +1,6 @@
 package ru.lera.birdle
 
+// Весь внешний вид игры. Правил здесь нет, только рисование и нажатия
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
@@ -80,6 +81,7 @@ import kotlin.math.sin
 import kotlin.random.Random
 
 // ───────── Цвета и шрифт ─────────
+// Цвета
 private val Dark = Color(0xFF2B2523)
 private val Panel = Color(0xFF3A322F)
 private val Line = Color(0xFF5A4E48)
@@ -90,11 +92,13 @@ private val Gone = Color(0xFF1C1816)
 private val Red = Color(0xFFC8321F)
 private val Ink = Color(0xFF3A2A22)
 
+// Шрифт Nunito разной толщины
 @OptIn(ExperimentalTextApi::class)
 private fun nunito(w: Int) = Font(R.font.nunito, FontWeight(w), variationSettings = FontVariation.Settings(FontVariation.weight(w)))
 
 private val Nunito = FontFamily(nunito(600), nunito(700), nunito(800), nunito(900))
 
+// Общая тема приложения
 @Composable
 fun BirdleTheme(content: @Composable () -> Unit) {
     val base = Typography()
@@ -105,9 +109,11 @@ fun BirdleTheme(content: @Composable () -> Unit) {
     )
 }
 
+// Помощник: быстро задать стиль текста
 private fun text(size: Int, weight: Int = 800, color: Color = Cream) =
     TextStyle(fontFamily = Nunito, fontSize = size.sp, fontWeight = FontWeight(weight), color = color)
 
+// Цвет клетки по результату проверки
 private fun markColor(mark: Mark) = when (mark) {
     Mark.HIT -> Green
     Mark.PRESENT -> Amber
@@ -115,6 +121,7 @@ private fun markColor(mark: Mark) = when (mark) {
 }
 
 // ───────── Экран ─────────
+// ГЛАВНЫЙ ЭКРАН
 @Composable
 fun GameScreen(game: GameViewModel) {
     var showStats by remember { mutableStateOf(false) }
@@ -125,6 +132,7 @@ fun GameScreen(game: GameViewModel) {
             Header(onStats = { showStats = true }, onRules = game::openRules, onNew = game::newGame)
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                 Board(game)
+                // Всплывающее сообщение
                 androidx.compose.animation.AnimatedVisibility(
                     game.message != null,
                     Modifier.align(Alignment.TopCenter),
@@ -136,6 +144,7 @@ fun GameScreen(game: GameViewModel) {
                     }
                 }
             }
+            // Кнопки под полем и клавиатура
             if (game.over && !game.showResult && !game.revealing) {
                 BigButton("Новое слово", Modifier.padding(bottom = 10.dp), game::newGame)
             }
@@ -144,6 +153,7 @@ fun GameScreen(game: GameViewModel) {
             Spacer(Modifier.height(10.dp))
         }
 
+        // Окна поверх экрана: итог, правила, статистика
         AnimatedVisibility(game.showResult, enter = fadeIn(), exit = fadeOut()) { ResultOverlay(game) }
         AnimatedVisibility(game.showRules, enter = fadeIn(), exit = fadeOut()) { RulesOverlay(game::closeRules) }
         AnimatedVisibility(showStats, enter = fadeIn(), exit = fadeOut()) {
@@ -157,6 +167,7 @@ fun GameScreen(game: GameViewModel) {
     }
 }
 
+// Шапка: статистика, правила, название, новая игра
 @Composable
 private fun Header(onStats: () -> Unit, onRules: () -> Unit, onNew: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -180,11 +191,13 @@ private fun Header(onStats: () -> Unit, onRules: () -> Unit, onNew: () -> Unit) 
     }
 }
 
+// Круглая кнопка
 @Composable
 private fun RoundButton(onClick: () -> Unit, content: @Composable () -> Unit) {
     Box(Modifier.size(44.dp).clip(CircleShape).background(Panel).clickable(onClick = onClick), contentAlignment = Alignment.Center) { content() }
 }
 
+// Большая зелёная кнопка
 @Composable
 private fun BigButton(label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Box(
@@ -194,9 +207,11 @@ private fun BigButton(label: String, modifier: Modifier = Modifier, onClick: () 
 }
 
 // ───────── Поле ─────────
+// Игровое поле: 6 рядов по 5 клеток
 @Composable
 private fun Board(game: GameViewModel) {
     val shake = remember { Animatable(0f) }
+    // Тряска ряда при ошибке
     LaunchedEffect(game.shake) {
         if (game.shake == 0) return@LaunchedEffect
         shake.snapTo(1f)
@@ -204,6 +219,7 @@ private fun Board(game: GameViewModel) {
     }
     BoxWithConstraints(contentAlignment = Alignment.Center) {
         val gap = 7.dp
+        // Размер клетки подбирается под экран
         val tile = min((maxWidth - gap * 6) / LENGTH, (maxHeight - gap * (ATTEMPTS + 1)) / ATTEMPTS)
         Column(verticalArrangement = Arrangement.spacedBy(gap)) {
             repeat(ATTEMPTS) { row ->
@@ -225,10 +241,12 @@ private fun Board(game: GameViewModel) {
     }
 }
 
+// Одна клетка
 @Composable
 private fun Tile(letter: Char?, mark: Mark?, size: Dp, column: Int, instantly: Boolean, ghost: Char? = null) {
     // 0 — лицом, 1 — перевёрнута и покрашена
     val flip = remember { Animatable(if (mark != null && instantly) 1f else 0f) }
+    // Переворот с задержкой: клетки открываются по очереди
     LaunchedEffect(mark) {
         if (mark != null && flip.value < 1f) {
             delay(column * FLIP_STEP)
@@ -236,6 +254,7 @@ private fun Tile(letter: Char?, mark: Mark?, size: Dp, column: Int, instantly: B
         }
     }
     val pop = remember { Animatable(1f) }
+    // Клетка подпрыгивает, когда вводят букву
     LaunchedEffect(letter) {
         if (letter != null && mark == null) {
             pop.snapTo(1.14f)
@@ -272,6 +291,7 @@ private fun Tile(letter: Char?, mark: Mark?, size: Dp, column: Int, instantly: B
     }
 }
 
+// Кнопка подсказки с лампочкой
 @Composable
 private fun HintButton(left: Int, onClick: () -> Unit) {
     Row(
@@ -291,8 +311,10 @@ private fun HintButton(left: Int, onClick: () -> Unit) {
 }
 
 // ───────── Клавиатура ─────────
+// Три ряда русских букв
 private val ROWS = listOf("йцукенгшщзхъ", "фывапролджэ", "ячсмитьбю")
 
+// Клавиатура
 @Composable
 private fun Keyboard(marks: Map<Char, Mark>, onLetter: (Char) -> Unit, onErase: () -> Unit, onEnter: () -> Unit) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -320,6 +342,7 @@ private fun Keyboard(marks: Map<Char, Mark>, onLetter: (Char) -> Unit, onErase: 
     }
 }
 
+// Одна клавиша: сжимается и вибрирует при нажатии
 @Composable
 private fun Key(modifier: Modifier, color: Color, onClick: () -> Unit, content: @Composable () -> Unit) {
     val source = remember { MutableInteractionSource() }
@@ -340,9 +363,11 @@ private fun Key(modifier: Modifier, color: Color, onClick: () -> Unit, content: 
 }
 
 // ───────── Правила ─────────
+// Пример для окна с правилами
 private const val EXAMPLE_ANSWER = "птица"
 private const val EXAMPLE_GUESS = "точка"
 
+// Правила на трёх страницах
 @Composable
 private fun RulesOverlay(onClose: () -> Unit) {
     var page by remember { mutableStateOf(0) }
@@ -364,11 +389,13 @@ private fun RulesOverlay(onClose: () -> Unit) {
     }
 }
 
+// Текст объяснения
 @Composable
 private fun Explain(value: String, color: Color = Ink) {
     Text(value, style = text(16, 700, color).copy(textAlign = TextAlign.Center, lineHeight = 23.sp))
 }
 
+// Страница 1: цель игры
 @Composable
 private fun GoalPage() {
     Box(Modifier.size(112.dp).clip(CircleShape).background(Dark), contentAlignment = Alignment.Center) {
@@ -380,6 +407,7 @@ private fun GoalPage() {
     Explain("Напиши любое существительное\nи нажми зелёную галочку.")
 }
 
+// Страница 2: цвета, клетки можно нажимать
 @Composable
 private fun ColorsPage() {
     val marks = evaluate(EXAMPLE_GUESS, EXAMPLE_ANSWER)
@@ -410,6 +438,7 @@ private fun ColorsPage() {
     }
 }
 
+// Страница 3: подсказки
 @Composable
 private fun HintsPage() {
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -422,6 +451,7 @@ private fun HintsPage() {
 }
 
 // ───────── Итог и статистика ─────────
+// Затемнение и карточка по центру
 @Composable
 private fun Overlay(onDismiss: () -> Unit, content: @Composable () -> Unit) {
     Box(
@@ -438,6 +468,7 @@ private fun Overlay(onDismiss: () -> Unit, content: @Composable () -> Unit) {
     }
 }
 
+// Окно в конце игры
 @Composable
 private fun ResultOverlay(game: GameViewModel) {
     Box(Modifier.fillMaxSize()) {
@@ -466,6 +497,7 @@ private fun ResultOverlay(game: GameViewModel) {
     }
 }
 
+// Цифры статистики и полоски по попыткам
 @Composable
 private fun StatsBlock(stats: Stats) {
     Row(Modifier.fillMaxWidth().padding(top = 16.dp)) {
@@ -494,6 +526,7 @@ private fun StatsBlock(stats: Stats) {
 }
 
 // ───────── Птичка и конфетти ─────────
+// Птичка, которая покачивается
 @Composable
 private fun Bird(modifier: Modifier, happy: Boolean) {
     val t by rememberInfiniteTransition(label = "bird").animateFloat(
@@ -502,6 +535,7 @@ private fun Bird(modifier: Modifier, happy: Boolean) {
     Canvas(modifier) { bird(t, happy) }
 }
 
+// Рисуем птичку из кругов, овалов и треугольников
 private fun DrawScope.bird(t: Float, happy: Boolean) {
     val u = size.minDimension / 100f
     fun at(x: Float, y: Float) = Offset(x * u, (y + (t - 0.5f) * 5f) * u)
@@ -525,6 +559,7 @@ private fun DrawScope.bird(t: Float, happy: Boolean) {
     drawCircle(Color(0x66C8321F), 6f * u, at(68f, 60f))
 }
 
+// Конфетти при победе
 @Composable
 private fun Confetti() {
     val fall = remember { Animatable(0f) }
