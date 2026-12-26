@@ -23,4 +23,4 @@ Kotlin и Jetpack Compose.
 
 ## Источники слов
 
-Список существительных [Harrix/Russian-Nouns](https://github.com/Harrix/Russian-Nouns) (лицензия MIT) и слова из [yul1xxx/birdle](https://github.com/yul1xxx/birdle).
+Список существительных [Harrix/Russian-Nouns](https://github.com/Harrix/Russian-Nouns) (лицензия MIT) 
